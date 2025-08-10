@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>내 미니홈피</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nanum+Gothic+Coding&display=swap');
+  body {
+    background: #fff8dc;
+    color: #003366;
+    font-family: 'Nanum Gothic Coding', monospace;
+    margin: 0; padding: 0;
+  }
+  header {
+    background: #ffcc00;
+    padding: 10px;
+    font-size: 1.5rem;
+    font-weight: bold;
+    text-align: center;
+    border-bottom: 3px solid #003366;
+  }
+  nav {
+    background: #003366;
+    display: flex;
+    justify-content: space-around;
+  }
+  nav button {
+    background: #ffcc00;
+    border: none;
+    padding: 10px 15px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #003366;
+    font-size: 1rem;
+  }
+  nav button.active {
+    background: #ffa500;
+  }
+  section {
+    padding: 15px;
+    min-height: 70vh;
+  }
+  .hidden { display: none; }
+
+  /* 복고풍 테두리 */
+  .container {
+    max-width: 600px;
+    margin: 20px auto;
+    border: 5px double #003366;
+    padding: 15px;
+    background: #ffffe0;
+  }
+
+  /* 사진첩 이미지 */
+  .photo-thumb {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    margin: 5px;
+    border: 2px solid #003366;
+  }
+
+  /* 글 목록 */
+  .post {
+    border-bottom: 1px dashed #003366;
+    margin-bottom: 10px;
+    padding-bottom: 5px;
+  }
+
+  /* 하트 카테고리 - 노래 목록 */
+  .song-list {
+    list-style: none;
+    padding: 0;
+  }
+  .song-list li {
+    margin-bottom: 12px;
+    border-bottom: 1px dotted #003366;
+    padding-bottom: 6px;
+  }
+
+  /* 입력폼 */
+  input[type="text"], textarea {
+    width: 100%;
+    padding: 8px;
+    margin: 6px 0 12px;
+    border: 2px solid #003366;
+    background: #ffffe0;
+    font-family: 'Nanum Gothic Coding', monospace;
+  }
+  button.submit-btn {
+    background: #003366;
+    color: #ffcc00;
+    border: none;
+    padding: 10px 15px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  /* 복고풍 하트 이모티콘 */
+  .heart-icon {
+    font-size: 1.4rem;
+    color: #d60000;
+    vertical-align: middle;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>내 미니홈피</header>
+<nav>
+  <button id="tab-home" class="active">홈</button>
+  <button id="tab-photos">사진첩</button>
+  <button id="tab-words">글귀</button>
+  <button id="tab-heart">❤️</button>
+</nav>
+
+<section id="home-section">
+  <h2>홈</h2>
+  <div id="home-posts"></div>
+  <h3>새 글/사진/영상 올리기</h3>
+  <form id="home-form">
+    <label>글 내용 (선택)</label><br />
+    <textarea id="post-text" rows="3"></textarea><br />
+    <label>사진 URL (선택)</label><br />
+    <input type="text" id="post-photo" placeholder="https://example.com/photo.jpg" /><br />
+    <label>영상 URL (선택)</label><br />
+    <input type="text" id="post-video" placeholder="유튜브 또는 영상 링크" /><br />
+    <button type="submit" class="submit-btn">올리기</button>
+  </form>
+</section>
+
+<section id="photos-section" class="hidden">
+  <h2>사진첩</h2>
+  <div id="photo-album"></div>
+</section>
+
+<section id="words-section" class="hidden">
+  <h2>글귀</h2>
+  <div id="words-list"></div>
+  <h3>새 글귀 작성하기</h3>
+  <form id="words-form">
+    <textarea id="words-text" rows="5" required></textarea><br />
+    <button type="submit" class="submit-btn">작성</button>
+  </form>
+</section>
+
+<section id="heart-section" class="hidden">
+  <h2>❤️ 노래 추천</h2>
+  <ul id="song-list" class="song-list"></ul>
+  <h3>노래 추가하기</h3>
+  <form id="song-form">
+    <label>노래 제목</label><br />
+    <input type="text" id="song-title" required /><br />
+    <label>노래 설명</label><br />
+    <textarea id="song-desc" rows="2"></textarea><br />
+    <label>유튜브 링크</label><br />
+    <input type="text" id="song-url" placeholder="https://youtu.be/..." required /><br />
+    <button type="submit" class="submit-btn">추가</button>
+  </form>
+</section>
+
+</div>
+
+<script>
+  // 링크 인증 체크 (key=secret123 이 아니면 접속 차단)
+  const urlParams = new URLSearchParams(window.location.search);
+  const accessKey = urlParams.get('key');
+  if (accessKey !== 'secret123') {
+    document.body.innerHTML = '<h1 style="text-align:center; margin-top:50px; color:#d60000;">접근 불가: 올바른 링크가 아닙니다.</h1>';
+    throw new Error('Invalid access key');
+  }
+
+  // 탭 전환
+  const tabs = ['home', 'photos', 'words', 'heart'];
+  tabs.forEach(tab => {
+    document.getElementById(`tab-${tab}`).addEventListener('click', () => {
+      tabs.forEach(t => {
+        document.getElementById(`${t}-section`).classList.add('hidden');
+        document.getElementById(`tab-${t}`).classList.remove('active');
+      });
+      document.getElementById(`${tab}-section`).classList.remove('hidden');
+      document.getElementById(`tab-${tab}`).classList.add('active');
+      renderAll();
+    });
+  });
+
+  // 데이터 저장 key 이름
+  const STORAGE_KEYS = {
+    posts: 'minihome-posts',
+    photos: 'minihome-photos',
+    words: 'minihome-words',
+    songs: 'minihome-songs'
+  };
+
+  // 저장된 데이터 가져오기
+  function loadData(key) {
+    try {
+      return JSON.parse(localStorage.getItem(key)) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  // 데이터 저장하기
+  function saveData(key, data) {
+    localStorage.setItem(key, JSON.stringify(data));
+  }
+
+  // 홈: 글/사진/영상 리스트 렌더링
+  function renderHome() {
+    const posts = loadData(STORAGE_KEYS.posts);
+    const container = document.getElementById('home-posts');
+    container.innerHTML = '';
+
+    if(posts.length === 0) {
+      container.innerHTML = '<p>아직 올린 글이나 사진이 없습니다.</p>';
+      return;
+    }
+
+    posts.slice().reverse().forEach(post => {
+      const div = document.createElement('div');
+      div.classList.add('post');
+      const date = new Date(post.created).toLocaleString();
+      let content = `<small>${date}</small><br/>`;
+      if(post.text) content += `<p>${post.text}</p>`;
+      if(post.photo) content += `<img src="${post.photo}" alt="사진" style="max-width:100%; border:1px solid #003366; margin:5px 0;">`;
+      if(post.video) content += `<div style="margin:10px 0;">
+        <iframe width="320" height="180" src="${convertToEmbed(post.video)}" frameborder="0" allowfullscreen></iframe>
+      </div>`;
+      div.innerHTML = content;
+      container.appendChild(div);
+    });
+  }
+
+  // 사진첩 렌더링
+  function renderPhotos() {
+    const posts = loadData(STORAGE_KEYS.posts);
+    const container = document.getElementById('photo-album');
+    container.innerHTML = '';
+
+    const photos = posts.filter(p => p.photo);
+    if(photos.length === 0) {
+      container.innerHTML = '<p>올린 사진이 없습니다.</p>';
+      return;
+    }
+
+    photos.forEach(p => {
+      const img = document.createElement('img');
+      img.classList.add('photo-thumb');
+      img.src = p.photo;
+      img.alt = '사진';
+      container.appendChild(img);
+    });
+  }
+
+  // 글귀 렌더링
+  function renderWords() {
+    const words = loadData(STORAGE_KEYS.words);
+    const container = document.getElementById('words-list');
+    container.innerHTML = '';
+
+    if(words.length === 0) {
+      container.innerHTML = '<p>작성한 글귀가 없습니다.</p>';
+      return;
+    }
+
+    words.slice().reverse().forEach(word => {
+      const div = document.createElement('div');
+      div.classList.add('post');
+      const date = new Date(word.created).toLocaleString();
+      div.innerHTML = `<small>${date}</small><p>${word.text}</p>`;
+      container.appendChild(div);
+    });
+  }
+
+  // 하트 - 노래 목록 렌더링
+  function renderSongs() {
+    const songs = loadData(STORAGE_KEYS.songs);
+    const container = document.getElementById('song-list');
+    container.innerHTML = '';
+
+    if(songs.length === 0) {
+      container.innerHTML = '<p>추천한 노래가 없습니다.</p>';
+      return;
+    }
+
+    songs.slice().reverse().forEach(song => {
+      const li = document.createElement('li');
+      const date = new Date(song.created).toLocaleString();
+      li.innerHTML = `<strong>${song.title}</strong> <small>(${date})</small><br/>
+        <em>${song.desc}</em><br/>
+        <iframe width="320" height="180" src="${convertToEmbed(song.url)}" frameborder="0" allowfullscreen></iframe>
+      `;
+      container.appendChild(li);
+    });
+  }
+
+  // 영상 URL을 임베드 링크로 변환 (유튜브 기준)
+  function convertToEmbed(url) {
+    if(!url) return '';
+    const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/watch\?v=)([^\&\?\/]+)/);
+    if(ytMatch) {
+      return `https://www.youtube.com/embed/${ytMatch[1]}`;
+    }
+    // 그 외 링크는 그냥 url 반환 (iframe 안에서 작동 안 할 수 있음)
+    return url;
+  }
+
+  // 새 글/사진/영상 올리기
+  document.getElementById('home-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const text = document.getElementById('post-text').value.trim();
+    const photo = document.getElementById('post-photo').value.trim();
+    const video = document.getElementById('post-video').value.trim();
+
+    if(!text && !photo && !video) {
+      alert('적어도 글, 사진, 영상 중 하나는 입력해야 합니다.');
+      return;
+    }
+
+    const posts = loadData(STORAGE_KEYS.posts);
+    posts.push({
+      text, photo, video,
+      created: new Date().toISOString()
+    });
+    saveData(STORAGE_KEYS.posts, posts);
+
+    document.getElementById('post-text').value = '';
+    document.getElementById('post-photo').value = '';
+    document.getElementById('post-video').value = '';
+    alert('게시물이 등록되었습니다.');
+    renderHome();
+  });
+
+  // 새 글귀 작성
+  document.getElementById('words-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const text = document.getElementById('words-text').value.trim();
+    if(!text) {
+      alert('글귀 내용을 입력하세요.');
+      return;
+    }
+    const words = loadData(STORAGE_KEYS.words);
+    words.push({
+      text,
+      created: new Date().toISOString()
+    });
+    saveData(STORAGE_KEYS.words, words);
+
+    document.getElementById('words-text').value = '';
+    alert('글귀가 등록되었습니다.');
+    renderWords();
+  });
+
+  // 새 노래 추가
+  document.getElementById('song-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const title = document.getElementById('song-title').value.trim();
+    const desc = document.getElementById('song-desc').value.trim();
+    const url = document.getElementById('song-url').value.trim();
+
+    if(!title || !url) {
+      alert('노래 제목과 유튜브 링크는 필수입니다.');
+      return;
+    }
+
+    const songs = loadData(STORAGE_KEYS.songs);
+    songs.push({
+      title, desc, url,
+      created: new Date().toISOString()
+    });
+    saveData(STORAGE_KEYS.songs, songs);
+
+    document.getElementById('song-title').value = '';
+    document.getElementById('song-desc').value = '';
+    document.getElementById('song-url').value = '';
+    alert('노래가 추가되었습니다.');
+    renderSongs();
+  });
+
+  // 모든 화면 렌더링
+  function renderAll() {
+    renderHome();
+    renderPhotos();
+    renderWords();
+    renderSongs();
+  }
+
+  // 초기 렌더링
+  renderAll();
+
+</script>
+</body>
+</html>
